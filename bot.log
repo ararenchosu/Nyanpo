@@ -1,0 +1,204 @@
+2026-11-23 13:46:27,774 [WARNING] PyNaCl is not installed, voice will NOT be supported
+2026-11-23 13:46:27,774 [WARNING] davey is not installed, voice will NOT be supported
+2026-11-23 13:46:27,777 [INFO] Bot起動中...
+2026-11-23 13:46:27,778 [INFO] logging in using static token
+2026-11-23 13:46:32,982 [INFO] Shard ID None has connected to Gateway (Session ID: 60ea9f7478752614785405c7db167a25).
+2026-11-23 13:46:34,993 [INFO] Bot起動: にゃんこ自動代行BOT#6646 (ID: 1572507571380555806)
+2026-11-23 13:46:35,647 [INFO] コマンド同期: 9個
+2026-11-23 13:50:11,098 [ERROR] Ignoring exception in command '垢複製パネル設置'
+Traceback (most recent call last):
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/app_commands/commands.py", line 859, in _do_call
+    return await self._callback(interaction, **params)  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/data/bots/1546348374922625065/18354/main_bot.py", line 2830, in clone_panel_cmd
+    await interaction.response.send_message("✅ 垢複製パネルを設置しました。", ephemeral=True)
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/interactions.py", line 1085, in send_message
+    data = await adapter.create_interaction_response(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/webhook/async_.py", line 224, in request
+    raise NotFound(response, data)
+discord.errors.NotFound: 404 Not Found (error code: 10062): Unknown interaction
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/app_commands/tree.py", line 1302, in _call
+    await command._invoke_with_namespace(interaction, namespace)
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/app_commands/commands.py", line 884, in _invoke_with_namespace
+    return await self._do_call(interaction, transformed_values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/app_commands/commands.py", line 877, in _do_call
+    raise CommandInvokeError(self, e) from e
+discord.app_commands.errors.CommandInvokeError: Command '垢複製パネル設置' raised an exception: NotFound: 404 Not Found (error code: 10062): Unknown interaction
+2026-11-23 13:50:14,910 [ERROR] Ignoring exception in view <ClonePanelView timeout=None children=1> for item <CloneSelectMenu placeholder='▼ サービスを選択' min_values=1 max_values=1 disabled=False id=2>
+Traceback (most recent call last):
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/ui/view.py", line 598, in _scheduled_task
+    await item.callback(interaction)
+  File "/root/data/bots/1546348374922625065/18354/main_bot.py", line 2000, in callback
+    await interaction.response.send_message(embed=embed, view=cv, ephemeral=True)
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/interactions.py", line 1085, in send_message
+    data = await adapter.create_interaction_response(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/webhook/async_.py", line 224, in request
+    raise NotFound(response, data)
+discord.errors.NotFound: 404 Not Found (error code: 10062): Unknown interaction
+2026-11-23 14:24:50,368 [WARNING] PyNaCl is not installed, voice will NOT be supported
+2026-11-23 14:24:50,378 [WARNING] davey is not installed, voice will NOT be supported
+2026-11-23 14:24:50,413 [INFO] Bot起動中...
+2026-11-23 14:24:50,437 [INFO] logging in using static token
+2026-11-23 14:24:56,022 [INFO] Shard ID None has connected to Gateway (Session ID: de6ddfb646fb6ee1a2a115c93059075c).
+2026-11-23 14:24:58,190 [INFO] Bot起動: にゃんこ自動代行BOT#6646 (ID: 1572507571380555806)
+2026-11-23 14:24:59,715 [INFO] コマンド同期: 9個
+2026-11-23 15:07:49,734 [ERROR] Ignoring exception in view <ClonePanelView timeout=None children=1> for item <CloneSelectMenu placeholder='▼ サービスを選択' min_values=1 max_values=1 disabled=False id=2>
+Traceback (most recent call last):
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/ui/view.py", line 598, in _scheduled_task
+    await item.callback(interaction)
+  File "/root/data/bots/1546348374922625065/18354/main_bot.py", line 2000, in callback
+    await interaction.response.send_message(embed=embed, view=cv, ephemeral=True)
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/interactions.py", line 1085, in send_message
+    data = await adapter.create_interaction_response(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/webhook/async_.py", line 224, in request
+    raise NotFound(response, data)
+discord.errors.NotFound: 404 Not Found (error code: 10062): Unknown interaction
+2026-11-23 17:47:54,882 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-23 18:39:11,809 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-23 19:59:42,897 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-23 23:25:25,271 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 02:59:26,694 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 04:35:22,357 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 06:16:04,977 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 06:47:28,289 [ERROR] Ignoring exception in view <PanelView timeout=None children=2> for item <PanelItemSelectA placeholder='① リソース・チケット・ステージ系' min_values=1 max_values=21 disabled=False id=2>
+Traceback (most recent call last):
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/ui/view.py", line 598, in _scheduled_task
+    await item.callback(interaction)
+  File "/root/data/bots/1546348374922625065/18354/main_bot.py", line 2167, in callback
+    await _show_confirm(interaction, self.values)
+  File "/root/data/bots/1546348374922625065/18354/main_bot.py", line 2142, in _show_confirm
+    await interaction.response.send_message(embed=embed, view=confirm_view, ephemeral=True)
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/interactions.py", line 1085, in send_message
+    data = await adapter.create_interaction_response(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/webhook/async_.py", line 224, in request
+    raise NotFound(response, data)
+discord.errors.NotFound: 404 Not Found (error code: 10062): Unknown interaction
+2026-11-24 09:25:49,791 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 12:02:29,570 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 15:05:19,534 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 16:30:32,103 [INFO] [ORDER] pen0006(1305874751951999004) ['アカウント復旧'] 0円 [FREE]
+2026-11-24 16:32:08,532 [INFO] [ORDER] pen0006(1305874751951999004) ['アカウント復旧'] 0円 [FREE]
+2026-11-24 16:34:32,254 [ERROR] Ignoring exception in view <ClonePanelView timeout=None children=1> for item <CloneSelectMenu placeholder='▼ サービスを選択' min_values=1 max_values=1 disabled=False id=2>
+Traceback (most recent call last):
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/ui/view.py", line 598, in _scheduled_task
+    await item.callback(interaction)
+  File "/root/data/bots/1546348374922625065/18354/main_bot.py", line 2000, in callback
+    await interaction.response.send_message(embed=embed, view=cv, ephemeral=True)
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/interactions.py", line 1085, in send_message
+    data = await adapter.create_interaction_response(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/webhook/async_.py", line 224, in request
+    raise NotFound(response, data)
+discord.errors.NotFound: 404 Not Found (error code: 10062): Unknown interaction
+2026-11-24 16:34:44,325 [INFO] [ORDER] pen0006(1305874751951999004) ['代行全適応垢'] 0円 [FREE]
+2026-11-24 16:35:13,194 [INFO] [ORDER] pen0006(1305874751951999004) ['代行全適応垢'] 0円 [FREE]
+2026-11-24 16:35:37,749 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 17:50:33,300 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 21:36:21,289 [WARNING] Can't keep up, shard ID None websocket is 42.1s behind.
+2026-11-24 21:47:14,995 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-24 22:30:36,309 [WARNING] Can't keep up, shard ID None websocket is 41.6s behind.
+2026-11-25 00:52:03,118 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 01:09:51,066 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 02:42:55,229 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 05:08:48,374 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 07:40:01,997 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 08:20:47,448 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 11:50:39,759 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 13:49:51,587 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 13:56:23,707 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 16:27:49,450 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 17:12:51,294 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 18:35:51,472 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 19:36:08,106 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 20:12:04,979 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-25 23:21:18,996 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 00:03:40,732 [ERROR] Ignoring exception in view <PanelView timeout=None children=2> for item <PanelItemSelectA placeholder='① リソース・チケット・ステージ系' min_values=1 max_values=21 disabled=False id=2>
+Traceback (most recent call last):
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/ui/view.py", line 598, in _scheduled_task
+    await item.callback(interaction)
+  File "/root/data/bots/1546348374922625065/18354/main_bot.py", line 2167, in callback
+    await _show_confirm(interaction, self.values)
+  File "/root/data/bots/1546348374922625065/18354/main_bot.py", line 2142, in _show_confirm
+    await interaction.response.send_message(embed=embed, view=confirm_view, ephemeral=True)
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/interactions.py", line 1085, in send_message
+    data = await adapter.create_interaction_response(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/root/data/bot-venv/lib/python3.13/site-packages/discord/webhook/async_.py", line 224, in request
+    raise NotFound(response, data)
+discord.errors.NotFound: 404 Not Found (error code: 10062): Unknown interaction
+2026-11-26 00:04:12,595 [INFO] [ORDER] asa07461(1114458711390441545) ['shrine_max', 'ototo_max', 'ad_free', 'gamatoto_legend', 'gamatoto_max', 'facility_max', 'gold_pass', 'playtime_max', 'user_rank_all', 'enemy_book_all', 'medal_all', 'slot_max', 'telop_delete', 'all_honnou_max', 'all_char_max_form', 'all_char_lv_max', 'error_char_delete', 'all_char_unlock', 'event_clear', 'makai_clear', 'zero_legend_clear'] 0円 [FREE]
+2026-11-26 00:04:56,620 [INFO] [ORDER] asa07461(1114458711390441545) ['honnou_99'] 0円 [FREE]
+2026-11-26 01:04:20,465 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 01:51:17,558 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 03:13:07,491 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 05:17:08,958 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 07:09:46,926 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 09:58:30,328 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 12:17:00,543 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 15:49:47,771 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 16:09:20,822 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 17:58:44,893 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 18:43:16,638 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 20:41:23,399 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 22:25:01,210 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-26 22:57:44,883 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 01:11:28,495 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 04:09:29,931 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 07:57:17,686 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 09:15:32,451 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 12:17:33,051 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 15:20:59,190 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 15:51:32,519 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 18:48:31,932 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 20:09:51,990 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-27 22:33:27,495 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 02:32:12,045 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 03:43:42,689 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 06:26:44,750 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 07:13:36,503 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 10:03:17,208 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 12:13:55,711 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 14:30:13,586 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 15:51:48,324 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 16:29:53,482 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 17:15:56,649 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 20:58:28,342 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-28 22:37:10,338 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 00:29:45,881 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 02:21:02,973 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 03:33:14,499 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 05:38:09,114 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 09:15:19,942 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 11:01:28,138 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 14:51:18,046 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 15:35:42,743 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 16:03:06,585 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 19:32:53,868 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
+2026-11-29 22:14:33,818 [INFO] Shard ID None has successfully RESUMED session de6ddfb646fb6ee1a2a115c93059075c.
