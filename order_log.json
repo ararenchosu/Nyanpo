@@ -1,0 +1,42 @@
+[
+    {
+        "timestamp": "2026-11-26T00:04:12.583847",
+        "user_id": "1114458711390441545",
+        "username": "asa07461",
+        "items": [
+            "shrine_max",
+            "ototo_max",
+            "ad_free",
+            "gamatoto_legend",
+            "gamatoto_max",
+            "facility_max",
+            "gold_pass",
+            "playtime_max",
+            "user_rank_all",
+            "enemy_book_all",
+            "medal_all",
+            "slot_max",
+            "telop_delete",
+            "all_honnou_max",
+            "all_char_max_form",
+            "all_char_lv_max",
+            "error_char_delete",
+            "all_char_unlock",
+            "event_clear",
+            "makai_clear",
+            "zero_legend_clear"
+        ],
+        "amount": 0,
+        "status": "FREE"
+    },
+    {
+        "timestamp": "2026-11-26T00:04:56.620091",
+        "user_id": "1114458711390441545",
+        "username": "asa07461",
+        "items": [
+            "honnou_99"
+        ],
+        "amount": 0,
+        "status": "FREE"
+    }
+]
