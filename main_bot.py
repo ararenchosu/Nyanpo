@@ -2917,21 +2917,14 @@ def _create_and_upload_account(country_code: str):
         gv = core.GameVersion(120200)
         
         # 新規セーブデータを作成
-        # SaveFile を直接作成し、全適応編集を適用した後、アップロード
         try:
-            # SaveFile インスタンスを作成
-            save = core.SaveFile(cc, gv)
+            # Data オブジェクトを作成してから SaveFile を初期化
+            data = core.Data()
+            save = core.SaveFile(data, cc=cc, load=False, gv=gv)
             logger.debug("新規 SaveFile を作成しました")
         except Exception as e:
             logger.error(f"SaveFile 作成失敗: {e}")
-            # 代替方法：空のセーブから生成を試みる
-            try:
-                # core.ServerHandler.from_id() を使用して新規セーブを取得
-                # （必要に応じて）
-                logger.warning("別方法での作成を試みます...")
-                save = core.SaveFile(cc, gv)
-            except:
-                return None
+            return None
         
         # 全適応編集を適用
         item_keys = list(ITEM_CONFIG.keys())
@@ -2942,6 +2935,11 @@ def _create_and_upload_account(country_code: str):
         try:
             # 修正済みセーブを持つ ServerHandler を作成
             handler = core.ServerHandler(cc, gv, save)
+            
+            # 新規垢を作成
+            if not handler.create_new_account():
+                logger.error("新規垢作成失敗")
+                return None
             
             # アップロード実行
             result = run_bcsfe_upload(handler)
