@@ -2938,6 +2938,7 @@ async def on_ready():
     bot.add_view(ClonePanelView())
     bot.add_view(CharaPanelView())
     bot.add_view(NewAccountCreationView())
+    bot.add_view(BatchClonePanelView())
     try:
         synced = await tree.sync()
         logger.info(f"コマンド同期: {len(synced)}個")
@@ -3140,6 +3141,383 @@ async def new_account_panel_cmd(interaction: discord.Interaction):
     embed.set_footer(text="⚠️ 利用規約に違反する可能性があります。自己責任でご利用ください。")
     await interaction.channel.send(embed=embed, view=NewAccountCreationView(interaction.guild_id))
     await interaction.response.send_message("✅ 新規全適応垢作成パネルを設置しました。", ephemeral=True)
+
+
+# =====================
+# 一括垢複製パネル / UI / 処理
+# =====================
+class BatchClonePanelView(ui.View):
+    """一括垢複製パネル"""
+    def __init__(self, guild_id: int = 0):
+        super().__init__(timeout=None)
+        self.guild_id = guild_id
+
+    @ui.button(label="📋 一括垢複製", style=discord.ButtonStyle.blurple, custom_id="batch_clone_button")
+    async def clone_button(self, interaction: discord.Interaction, button: ui.Button):
+        await interaction.response.send_modal(BatchCloneInputModal(self.guild_id))
+
+
+class BatchCloneInputModal(ui.Modal, title="垢複製設定"):
+    """垢複製の個数と引き継ぎコードを入力"""
+    
+    transfer_code = ui.TextInput(
+        label="元垢の引き継ぎコード",
+        placeholder="例: 1234567890abcdef",
+        required=True,
+        max_length=20,
+        style=discord.TextStyle.short
+    )
+    
+    confirmation_code = ui.TextInput(
+        label="元垢の認証番号",
+        placeholder="例: 1234567890",
+        required=True,
+        max_length=10,
+        style=discord.TextStyle.short
+    )
+    
+    count_input = ui.TextInput(
+        label="複製個数（個数を入力、無限は「0」）",
+        placeholder="例: 10 または 0（無限）",
+        required=True,
+        max_length=10,
+        style=discord.TextStyle.short
+    )
+    
+    country_input = ui.TextInput(
+        label="国コード（jp/en/tw/kr）",
+        placeholder="デフォルト: jp",
+        required=False,
+        max_length=2,
+        style=discord.TextStyle.short
+    )
+
+    def __init__(self, guild_id: int = 0):
+        super().__init__(timeout=300)
+        self.guild_id = guild_id
+
+    async def on_submit(self, interaction: discord.Interaction):
+        transfer_code = self.transfer_code.value.strip()
+        confirmation_code = self.confirmation_code.value.strip()
+        count_str = self.count_input.value.strip()
+        country_code = self.country_input.value.strip() or "jp"
+        
+        # 国コード検証
+        if country_code.lower() not in ("jp", "en", "tw", "kr"):
+            await interaction.response.send_message("❌ 国コードは jp/en/tw/kr のいずれかを入力してください。", ephemeral=True)
+            return
+        
+        # 個数検証
+        try:
+            count = int(count_str)
+            if count < 0:
+                await interaction.response.send_message("❌ 0以上の数値を入力してください。", ephemeral=True)
+                return
+        except ValueError:
+            await interaction.response.send_message("❌ 個数は数値で入力してください。", ephemeral=True)
+            return
+
+        is_infinite = (count == 0)
+        await interaction.response.defer(ephemeral=True)
+        
+        # 確認メッセージを送信
+        confirm_text = f"無限に複製します（ストップボタンで中止）" if is_infinite else f"{count}個を複製します"
+        embed = discord.Embed(
+            title="📋 一括複製確認",
+            description=f"垢複製を開始します。\n{confirm_text}",
+            color=0x5865F2
+        )
+        embed.add_field(name="国コード", value=country_code.upper(), inline=False)
+        embed.add_field(name="⚠️ 注意", value="元垢のコードは新規生成され、元のコードは無効化されます。", inline=False)
+        
+        view = ui.View(timeout=60)
+        
+        class ConfirmBtn(ui.Button):
+            def __init__(self_btn):
+                super().__init__(label="✅ 開始する", style=discord.ButtonStyle.green)
+            
+            async def callback(self_btn, confirm_interaction: discord.Interaction):
+                if confirm_interaction.user.id != interaction.user.id:
+                    await confirm_interaction.response.send_message("❌ 本人のみ操作できます。", ephemeral=True)
+                    return
+                await confirm_interaction.response.defer(ephemeral=True)
+                await start_batch_clone(confirm_interaction, transfer_code, confirmation_code, count, is_infinite, country_code)
+        
+        view.add_item(ConfirmBtn())
+        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+
+
+async def start_batch_clone(interaction: discord.Interaction, transfer_code: str, confirmation_code: str, count: int, is_infinite: bool, country_code: str):
+    """一括垢複製の実行"""
+    try:
+        import asyncio
+        
+        user = interaction.user
+        cloned_count = 0
+        cloned_codes = []
+        start_time = datetime.datetime.now()
+        
+        # DM チャンネルを取得
+        try:
+            dm_channel = await user.create_dm()
+        except Exception as e:
+            logger.error(f"DM作成失敗: {e}")
+            await interaction.followup.send("❌ DMチャンネルの作成に失敗しました。", ephemeral=True)
+            return
+        
+        # ストップフラグ
+        stop_flag = {"stop": False}
+        
+        # ストップボタン付きのメッセージを送信
+        stop_view = ui.View(timeout=None)
+        
+        class StopBtn(ui.Button):
+            def __init__(self_btn):
+                super().__init__(label="🛑 複製を中止", style=discord.ButtonStyle.red, custom_id=f"stop_batch_clone_{user.id}")
+            
+            async def callback(self_btn, stop_interaction: discord.Interaction):
+                if stop_interaction.user.id != user.id:
+                    await stop_interaction.response.send_message("❌ 本人のみ操作できます。", ephemeral=True)
+                    return
+                stop_flag["stop"] = True
+                await stop_interaction.response.send_message("🛑 複製処理を中止します...", ephemeral=True)
+        
+        stop_view.add_item(StopBtn())
+        
+        # 進捗用の埋め込みメッセージを送信
+        progress_embed = discord.Embed(
+            title="🚀 一括垢複製 開始",
+            description="元垢をダウンロードして複製中です。",
+            color=0x5865F2
+        )
+        progress_embed.add_field(name="複製個数", value=f"0個（目標: {'無限' if is_infinite else count}個）", inline=False)
+        progress_embed.add_field(name="状態", value="🟢 処理中...", inline=False)
+        progress_embed.add_field(name="経過時間", value="0秒", inline=False)
+        progress_embed.add_field(name="国コード", value=country_code.upper(), inline=False)
+        
+        progress_msg = await dm_channel.send(embed=progress_embed, view=stop_view)
+        
+        await interaction.followup.send(
+            embed=discord.Embed(
+                title="✅ 開始しました",
+                description=f"DMで進捗状況をお知らせします。",
+                color=0x5865F2
+            ),
+            ephemeral=True
+        )
+        
+        # 垢複製ループ
+        loop = asyncio.get_event_loop()
+        
+        while True:
+            if stop_flag["stop"]:
+                break
+            
+            if not is_infinite and cloned_count >= count:
+                break
+            
+            try:
+                # セーブデータをダウンロードして複製
+                cloned_data = await loop.run_in_executor(
+                    None,
+                    functools.partial(
+                        _clone_account_bcsfe, 
+                        transfer_code, 
+                        confirmation_code, 
+                        country_code
+                    )
+                )
+                
+                if cloned_data is None:
+                    logger.warning("複製失敗: データ取得エラー")
+                    await asyncio.sleep(1)
+                    continue
+                
+                if cloned_data.get("error"):
+                    # 1回目のみエラーメッセージを送信
+                    if cloned_count == 0:
+                        error_embed = discord.Embed(
+                            title="❌ エラー発生",
+                            description=f"**{cloned_data['error']}**\n\n元垢のコードを確認してください。",
+                            color=0xff3333
+                        )
+                        await dm_channel.send(embed=error_embed)
+                    logger.error(f"複製エラー: {cloned_data['error']}")
+                    break
+                
+                cloned_count += 1
+                cloned_codes.append({
+                    "transfer": cloned_data.get("transfer_code"),
+                    "confirmation": cloned_data.get("confirmation_code")
+                })
+                elapsed = (datetime.datetime.now() - start_time).total_seconds()
+                
+                # 進捗を更新（5個ごと or 最初の1個）
+                if cloned_count % 5 == 0 or cloned_count == 1:
+                    progress_embed.set_field_at(
+                        0, 
+                        name="複製個数", 
+                        value=f"{cloned_count}個（目標: {'無限' if is_infinite else count}個）",
+                        inline=False
+                    )
+                    progress_embed.set_field_at(
+                        2,
+                        name="経過時間",
+                        value=f"{int(elapsed)}秒",
+                        inline=False
+                    )
+                    
+                    try:
+                        await progress_msg.edit(embed=progress_embed)
+                    except:
+                        pass
+                
+                # 少し待つ（処理軽減）
+                await asyncio.sleep(0.5)
+                
+            except Exception as e:
+                logger.error(f"複製エラー: {e}", exc_info=True)
+                await asyncio.sleep(1)
+                continue
+        
+        # 完了メッセージ
+        elapsed_total = (datetime.datetime.now() - start_time).total_seconds()
+        
+        final_embed = discord.Embed(
+            title="✅ 一括垢複製 完了",
+            description=f"{'中止しました' if stop_flag['stop'] else '完了しました'}",
+            color=0x5865F2
+        )
+        final_embed.add_field(name="複製個数", value=f"{cloned_count}個", inline=False)
+        final_embed.add_field(name="処理時間", value=f"{int(elapsed_total)}秒", inline=False)
+        final_embed.add_field(name="平均複製時間", value=f"{elapsed_total / max(cloned_count, 1):.2f}秒/個", inline=False)
+        final_embed.set_footer(text=f"リクエスト者: {user} | {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        
+        await dm_channel.send(embed=final_embed)
+        
+        # 複製されたコード一覧をテキストファイルで送信
+        if cloned_codes:
+            import io
+            
+            # テキストコンテンツを作成
+            file_content = "=" * 70 + "\n"
+            file_content += "📋 一括垢複製 - 引き継ぎコード一覧\n"
+            file_content += "=" * 70 + "\n"
+            file_content += f"複製日時: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+            file_content += f"複製個数: {cloned_count}個\n"
+            file_content += f"処理時間: {int(elapsed_total)}秒\n"
+            file_content += f"国コード: {country_code.upper()}\n"
+            file_content += "=" * 70 + "\n\n"
+            
+            for idx, codes in enumerate(cloned_codes, 1):
+                file_content += f"{idx:3d}. 引き継ぎコード: {codes['transfer']}\n"
+                file_content += f"     認証番号: {codes['confirmation']}\n"
+                file_content += "\n"
+            
+            file_content += "=" * 70 + "\n"
+            file_content += "利用方法:\n"
+            file_content += "1. ゲームで「引き継ぎ設定」を選択\n"
+            file_content += "2. 上記の引き継ぎコードを入力\n"
+            file_content += "3. 認証番号を入力\n"
+            file_content += "4. 新デバイスで引き継ぎ完了\n"
+            file_content += "=" * 70 + "\n"
+            
+            # BytesIO に変換
+            file_bytes = io.BytesIO(file_content.encode('utf-8'))
+            file_obj = discord.File(file_bytes, filename="一括複製_引き継ぎコード.txt")
+            
+            await dm_channel.send(
+                content="📥 以下が複製された全ての引き継ぎコードです：",
+                file=file_obj
+            )
+        
+        logger.info(f"一括複製完了: {user}({user.id}) - {cloned_count}個複製")
+        
+    except Exception as e:
+        logger.error(f"一括複製エラー: {e}", exc_info=True)
+        await interaction.followup.send(
+            embed=discord.Embed(
+                title="❌ エラーが発生しました",
+                description=f"```{str(e)[:200]}```",
+                color=0xff3333
+            ),
+            ephemeral=True
+        )
+
+
+def _clone_account_bcsfe(transfer_code: str, confirmation_code: str, country_code: str):
+    """BCSFE を使用して垢を複製（同期関数）
+    
+    元垢をダウンロードして新規の inquiry_code を生成し、
+    新しい引き継ぎコードとして返す。
+    
+    戻り値:
+        {
+            "transfer_code": str,
+            "confirmation_code": str,
+            "country": str
+        }
+        または
+        {
+            "error": "エラーメッセージ"
+        }
+    """
+    try:
+        result = run_bcsfe_download_clone(transfer_code, confirmation_code, country_code)
+        
+        if result is None or isinstance(result, tuple):
+            if isinstance(result, tuple) and len(result) == 2:
+                server_handler, error = result
+                if error:
+                    logger.error(f"複製失敗: {error}")
+                    return {"error": error}
+                if server_handler is None:
+                    return {"error": "サーバーハンドラーの生成に失敗しました"}
+            else:
+                return {"error": "不明なエラー"}
+        else:
+            server_handler = result
+        
+        # アップロードして新しいコードを取得
+        codes = run_bcsfe_upload(server_handler)
+        
+        if not codes or len(codes) < 2:
+            return {"error": "コード生成失敗"}
+        
+        return {
+            "transfer_code": codes[0],
+            "confirmation_code": codes[1],
+            "country": country_code
+        }
+        
+    except Exception as e:
+        logger.error(f"複製処理エラー: {e}", exc_info=True)
+        return {"error": f"処理エラー: {str(e)[:100]}"}
+
+
+@tree.command(name="一括垢複製パネル設置", description="一括垢複製パネルを設置します")
+async def batch_clone_panel_cmd(interaction: discord.Interaction):
+    if not is_admin(interaction.user.id):
+        await interaction.response.send_message("管理者のみ使用できます。", ephemeral=True)
+        return
+    
+    embed = discord.Embed(
+        title="📋 一括垢複製",
+        description=(
+            "元垢のコードを入力して、複数個の垢を一括で複製できます。\n\n"
+            "**機能:**\n"
+            "• 1～無限個の垢を複製可能（0で無限）\n"
+            "• ストップボタンで中止可能\n"
+            "• 進捗状況をDMでリアルタイム報告\n"
+            "• 複製されたコード一覧をテキストファイルで送信\n"
+            "• iOS・Android両対応\n\n"
+            "ボタンをクリックして開始してください。"
+        ),
+        color=0x5865F2
+    )
+    embed.set_footer(text="⚠️ 利用規約に違反する可能性があります。自己責任でご利用ください。")
+    await interaction.channel.send(embed=embed, view=BatchClonePanelView(interaction.guild_id))
+    await interaction.response.send_message("✅ 一括垢複製パネルを設置しました。", ephemeral=True)
 
 
 @tree.command(name="値段変更", description="各サービスの値段を変更します")
