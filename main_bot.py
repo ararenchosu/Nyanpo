@@ -2731,7 +2731,7 @@ async def start_new_account_creation(interaction: discord.Interaction, count: in
         
         user = interaction.user
         created_count = 0
-        created_codes = []
+        created_accounts = []
         start_time = datetime.datetime.now()
         
         # DM チャンネルを取得
@@ -2764,7 +2764,7 @@ async def start_new_account_creation(interaction: discord.Interaction, count: in
         # 進捗用の埋め込みメッセージを送信
         progress_embed = discord.Embed(
             title="🚀 全適応新規垢作成 開始",
-            description="全適応新規垢のコードを生成中です。",
+            description="全適応新規垢を作成・アップロード中です。",
             color=0x00cc88
         )
         progress_embed.add_field(name="作成個数", value=f"0個（目標: {'無限' if is_infinite else count}個）", inline=False)
@@ -2793,19 +2793,21 @@ async def start_new_account_creation(interaction: discord.Interaction, count: in
                 break
             
             try:
-                # 新規セーブデータを生成
+                # 新規セーブデータを作成・アップロード
                 account_data = await loop.run_in_executor(
                     None,
-                    functools.partial(_create_new_save_data, "jp")
+                    functools.partial(_create_and_upload_account, "jp")
                 )
                 
                 if account_data is None:
-                    logger.error("セーブデータ生成失敗")
-                    await asyncio.sleep(0.5)
+                    logger.error("垢作成・アップロード失敗")
+                    # エラー時は進捗表示を更新して続行
+                    await dm_channel.send("⚠️ 1個の垢作成に失敗しました。処理を続行します...")
+                    await asyncio.sleep(1)
                     continue
                 
                 created_count += 1
-                created_codes.append(account_data["code"])
+                created_accounts.append(account_data)
                 elapsed = (datetime.datetime.now() - start_time).total_seconds()
                 
                 # 進捗を更新（5個ごと or 最初の1個）
@@ -2829,11 +2831,12 @@ async def start_new_account_creation(interaction: discord.Interaction, count: in
                         pass
                 
                 # 少し待つ（処理軽減）
-                await asyncio.sleep(0.05)
+                await asyncio.sleep(0.1)
                 
             except Exception as e:
                 logger.error(f"垢作成エラー: {e}", exc_info=True)
-                await asyncio.sleep(1)
+                await dm_channel.send(f"⚠️ エラーが発生しました: {str(e)[:100]}")
+                await asyncio.sleep(2)
                 continue
         
         # 完了メッセージ
@@ -2851,35 +2854,40 @@ async def start_new_account_creation(interaction: discord.Interaction, count: in
         
         await dm_channel.send(embed=final_embed)
         
-        # 作成されたコード一覧をテキストファイルで送信
-        if created_codes:
+        # 作成されたアカウント一覧をテキストファイルで送信
+        if created_accounts:
             import io
             
             # テキストコンテンツを作成
-            file_content = "=" * 50 + "\n"
-            file_content += "🆕 全適応新規垢作成 - 引き継ぎコード一覧\n"
-            file_content += "=" * 50 + "\n"
+            file_content = "=" * 70 + "\n"
+            file_content += "🆕 全適応新規垢作成 - アカウント情報一覧\n"
+            file_content += "=" * 70 + "\n"
             file_content += f"作成日時: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
             file_content += f"作成個数: {created_count}個\n"
             file_content += f"処理時間: {int(elapsed_total)}秒\n"
-            file_content += "=" * 50 + "\n\n"
+            file_content += "=" * 70 + "\n\n"
             
-            for idx, code in enumerate(created_codes, 1):
-                file_content += f"{idx:3d}. {code}\n"
+            for idx, account in enumerate(created_accounts, 1):
+                file_content += f"【垢 {idx}】\n"
+                file_content += f"引き継ぎコード: {account['transfer_code']}\n"
+                file_content += f"認証番号:     {account['confirmation_code']}\n"
+                file_content += f"ステータス:   {account['status']}\n"
+                file_content += "\n"
             
-            file_content += "\n" + "=" * 50 + "\n"
+            file_content += "=" * 70 + "\n"
             file_content += "利用方法:\n"
             file_content += "1. ゲームで「引き継ぎ設定」を選択\n"
-            file_content += "2. 上記のコードを入力\n"
-            file_content += "3. 認証番号が表示されます\n"
-            file_content += "=" * 50 + "\n"
+            file_content += "2. 上記の「引き継ぎコード」を入力\n"
+            file_content += "3. 「認証番号」が表示されたら上記の値と一致することを確認\n"
+            file_content += "4. ゲームの新規作成時に引き継ぎコードを入力して復元\n"
+            file_content += "=" * 70 + "\n"
             
             # BytesIO に変換
             file_bytes = io.BytesIO(file_content.encode('utf-8'))
-            file_obj = discord.File(file_bytes, filename="新規垢作成_引き継ぎコード.txt")
+            file_obj = discord.File(file_bytes, filename="新規垢作成_アカウント情報.txt")
             
             await dm_channel.send(
-                content="📥 以下が作成された全ての引き継ぎコードです：",
+                content="📥 以下が作成された全てのアカウント情報です（引き継ぎコード＆認証番号）：",
                 file=file_obj
             )
         
@@ -2897,27 +2905,65 @@ async def start_new_account_creation(interaction: discord.Interaction, count: in
         )
 
 
-def _create_new_save_data(country_code: str):
-    """新規全適応垢コードを生成（同期関数）
-    
-    注: 実際のセーブデータ生成は複雑なため、
-    この関数はメタデータと引き継ぎコードを生成します。
-    実際のセーブデータは ServerHandler 経由で管理してください。
-    """
+def _create_and_upload_account(country_code: str):
+    """新規全適応垢を作成してアップロード（同期関数）"""
     try:
-        import uuid as _uuid
+        from bcsfe import core
         
-        # 引き継ぎコード生成（UUID ベース）
-        code = str(_uuid.uuid4()).replace("-", "").upper()[:16]
+        core.core_data.init_data()
         
-        return {
-            "code": code,
-            "country": country_code,
-            "timestamp": datetime.datetime.now().isoformat(),
-            "status": "✅ 全適応対応済み"
-        }
+        cc_map = {"jp": "jp", "en": "en", "tw": "tw", "kr": "kr"}
+        cc = core.CountryCode(cc_map.get(country_code.lower(), "jp"))
+        gv = core.GameVersion(120200)
+        
+        # 新規セーブデータを作成
+        # SaveFile を直接作成し、全適応編集を適用した後、アップロード
+        try:
+            # SaveFile インスタンスを作成
+            save = core.SaveFile(cc, gv)
+            logger.debug("新規 SaveFile を作成しました")
+        except Exception as e:
+            logger.error(f"SaveFile 作成失敗: {e}")
+            # 代替方法：空のセーブから生成を試みる
+            try:
+                # core.ServerHandler.from_id() を使用して新規セーブを取得
+                # （必要に応じて）
+                logger.warning("別方法での作成を試みます...")
+                save = core.SaveFile(cc, gv)
+            except:
+                return None
+        
+        # 全適応編集を適用
+        item_keys = list(ITEM_CONFIG.keys())
+        applied = apply_edits(save, item_keys)
+        logger.debug(f"適用された編集: {len(applied)}種類")
+        
+        # ServerHandler を作成してアップロード
+        try:
+            # 修正済みセーブを持つ ServerHandler を作成
+            handler = core.ServerHandler(cc, gv, save)
+            
+            # アップロード実行
+            result = run_bcsfe_upload(handler)
+            
+            if result is None:
+                logger.error("アップロード失敗")
+                return None
+            
+            transfer_code, confirmation_code = result
+            
+            return {
+                "transfer_code": transfer_code,
+                "confirmation_code": confirmation_code,
+                "status": "✅ 全適応対応済み",
+                "timestamp": datetime.datetime.now().isoformat()
+            }
+        except Exception as e:
+            logger.error(f"アップロード処理エラー: {e}", exc_info=True)
+            return None
+            
     except Exception as e:
-        logger.error(f"コード生成失敗: {e}")
+        logger.error(f"垢作成エラー: {e}", exc_info=True)
         return None
 
 
