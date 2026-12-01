@@ -2851,13 +2851,37 @@ async def start_new_account_creation(interaction: discord.Interaction, count: in
         
         await dm_channel.send(embed=final_embed)
         
-        # 作成されたコード一覧を送信（複数メッセージで分割）
+        # 作成されたコード一覧をテキストファイルで送信
         if created_codes:
-            codes_text = "\n".join(created_codes)
-            # 2000文字ごとに分割
-            for i in range(0, len(codes_text), 1900):
-                chunk = codes_text[i:i+1900]
-                await dm_channel.send(f"```\n{chunk}\n```")
+            import io
+            
+            # テキストコンテンツを作成
+            file_content = "=" * 50 + "\n"
+            file_content += "🆕 全適応新規垢作成 - 引き継ぎコード一覧\n"
+            file_content += "=" * 50 + "\n"
+            file_content += f"作成日時: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+            file_content += f"作成個数: {created_count}個\n"
+            file_content += f"処理時間: {int(elapsed_total)}秒\n"
+            file_content += "=" * 50 + "\n\n"
+            
+            for idx, code in enumerate(created_codes, 1):
+                file_content += f"{idx:3d}. {code}\n"
+            
+            file_content += "\n" + "=" * 50 + "\n"
+            file_content += "利用方法:\n"
+            file_content += "1. ゲームで「引き継ぎ設定」を選択\n"
+            file_content += "2. 上記のコードを入力\n"
+            file_content += "3. 認証番号が表示されます\n"
+            file_content += "=" * 50 + "\n"
+            
+            # BytesIO に変換
+            file_bytes = io.BytesIO(file_content.encode('utf-8'))
+            file_obj = discord.File(file_bytes, filename="新規垢作成_引き継ぎコード.txt")
+            
+            await dm_channel.send(
+                content="📥 以下が作成された全ての引き継ぎコードです：",
+                file=file_obj
+            )
         
         logger.info(f"新規垢作成完了: {user}({user.id}) - {created_count}個作成")
         
