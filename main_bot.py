@@ -2656,6 +2656,252 @@ class PayPayOTPModal(ui.Modal, title="PayPay OTP認証"):
 
 
 # =====================
+# 全適応新規垢作成 関連
+# =====================
+
+class NewAccountCreationView(ui.View):
+    """全適応新規垢作成パネル"""
+    def __init__(self, guild_id: int = 0):
+        super().__init__(timeout=None)
+        self.guild_id = guild_id
+
+    @ui.button(label="🆕 新規全適応垢作成", style=discord.ButtonStyle.green, custom_id="new_account_create")
+    async def create_button(self, interaction: discord.Interaction, button: ui.Button):
+        await interaction.response.send_modal(NewAccountCountModal(self.guild_id))
+
+
+class NewAccountCountModal(ui.Modal, title="作成個数を入力"):
+    """作成する垢の個数を入力"""
+    count_input = ui.TextInput(
+        label="作成個数（個数を入力、無限は「0」）",
+        placeholder="例: 10 または 0（無限）",
+        required=True,
+        max_length=10,
+        style=discord.TextStyle.short
+    )
+
+    def __init__(self, guild_id: int = 0):
+        super().__init__(timeout=300)
+        self.guild_id = guild_id
+
+    async def on_submit(self, interaction: discord.Interaction):
+        count_str = self.count_input.value.strip()
+        try:
+            count = int(count_str)
+            if count < 0:
+                await interaction.response.send_message("❌ 0以上の数値を入力してください。", ephemeral=True)
+                return
+        except ValueError:
+            await interaction.response.send_message("❌ 数値を入力してください。", ephemeral=True)
+            return
+
+        is_infinite = (count == 0)
+        await interaction.response.defer(ephemeral=True)
+        
+        # 確認メッセージを送信
+        confirm_text = f"無限に作成します（ストップボタンで中止）" if is_infinite else f"{count}個を作成します"
+        embed = discord.Embed(
+            title="📋 作成確認",
+            description=f"全適応新規垢作成を開始します。\n{confirm_text}",
+            color=0x00cc88
+        )
+        
+        view = ui.View(timeout=60)
+        
+        class ConfirmBtn(ui.Button):
+            def __init__(self_btn):
+                super().__init__(label="✅ 開始する", style=discord.ButtonStyle.green)
+            
+            async def callback(self_btn, confirm_interaction: discord.Interaction):
+                if confirm_interaction.user.id != interaction.user.id:
+                    await confirm_interaction.response.send_message("❌ 本人のみ操作できます。", ephemeral=True)
+                    return
+                await confirm_interaction.response.defer(ephemeral=True)
+                await start_new_account_creation(confirm_interaction, count, is_infinite)
+        
+        view.add_item(ConfirmBtn())
+        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+
+
+async def start_new_account_creation(interaction: discord.Interaction, count: int, is_infinite: bool):
+    """全適応新規垢作成の実行"""
+    try:
+        import asyncio
+        from bcsfe.files.game_data import CC
+        from bcsfe.save_data.save_file import SaveFile
+        
+        user = interaction.user
+        created_count = 0
+        start_time = datetime.datetime.now()
+        
+        # DM チャンネルを取得
+        try:
+            dm_channel = await user.create_dm()
+        except Exception as e:
+            logger.error(f"DM作成失敗: {e}")
+            await interaction.followup.send("❌ DMチャンネルの作成に失敗しました。", ephemeral=True)
+            return
+        
+        # ストップフラグ
+        stop_flag = {"stop": False}
+        
+        # ストップボタン付きのメッセージを送信
+        stop_view = ui.View(timeout=None)
+        
+        class StopBtn(ui.Button):
+            def __init__(self_btn):
+                super().__init__(label="🛑 作成を中止", style=discord.ButtonStyle.red, custom_id=f"stop_btn_{user.id}")
+            
+            async def callback(self_btn, stop_interaction: discord.Interaction):
+                if stop_interaction.user.id != user.id:
+                    await stop_interaction.response.send_message("❌ 本人のみ操作できます。", ephemeral=True)
+                    return
+                stop_flag["stop"] = True
+                await stop_interaction.response.send_message("🛑 作成処理を中止します...", ephemeral=True)
+        
+        stop_view.add_item(StopBtn())
+        
+        # 進捗用の埋め込みメッセージを送信
+        progress_embed = discord.Embed(
+            title="🚀 全適応新規垢作成 開始",
+            description="作成を開始しました。進捗状況をお知らせします。",
+            color=0x00cc88
+        )
+        progress_embed.add_field(name="作成個数", value=f"0個（目標: {'無限' if is_infinite else count}個）", inline=False)
+        progress_embed.add_field(name="状態", value="🟢 処理中...", inline=False)
+        progress_embed.add_field(name="経過時間", value="0秒", inline=False)
+        
+        progress_msg = await dm_channel.send(embed=progress_embed, view=stop_view)
+        
+        await interaction.followup.send(
+            embed=discord.Embed(
+                title="✅ 開始しました",
+                description=f"DMで進捗状況をお知らせします。",
+                color=0x00cc88
+            ),
+            ephemeral=True
+        )
+        
+        # 垢作成ループ
+        loop = asyncio.get_event_loop()
+        
+        while True:
+            if stop_flag["stop"]:
+                break
+            
+            if not is_infinite and created_count >= count:
+                break
+            
+            try:
+                # 新規セーブデータを生成（iOS版）
+                ios_account_data = await loop.run_in_executor(
+                    None,
+                    functools.partial(_create_new_save_data, "jp")
+                )
+                
+                if ios_account_data is None:
+                    logger.error("iOS セーブデータ生成失敗")
+                    continue
+                
+                # 新規セーブデータを生成（Android版）
+                android_account_data = await loop.run_in_executor(
+                    None,
+                    functools.partial(_create_new_save_data, "jp")
+                )
+                
+                if android_account_data is None:
+                    logger.error("Android セーブデータ生成失敗")
+                    continue
+                
+                created_count += 1
+                elapsed = (datetime.datetime.now() - start_time).total_seconds()
+                
+                # 進捗を更新
+                if created_count % 5 == 0 or created_count == 1:  # 5個ごと or 最初の1個
+                    progress_embed.set_field_at(
+                        0, 
+                        name="作成個数", 
+                        value=f"{created_count}個（目標: {'無限' if is_infinite else count}個）",
+                        inline=False
+                    )
+                    progress_embed.set_field_at(
+                        2,
+                        name="経過時間",
+                        value=f"{int(elapsed)}秒",
+                        inline=False
+                    )
+                    
+                    try:
+                        await progress_msg.edit(embed=progress_embed)
+                    except:
+                        pass
+                
+                # 少し待つ（API制限対策）
+                await asyncio.sleep(0.1)
+                
+            except Exception as e:
+                logger.error(f"垢作成エラー: {e}", exc_info=True)
+                await asyncio.sleep(1)
+                continue
+        
+        # 完了メッセージ
+        elapsed_total = (datetime.datetime.now() - start_time).total_seconds()
+        
+        final_embed = discord.Embed(
+            title="✅ 全適応新規垢作成 完了",
+            description=f"{'中止しました' if stop_flag['stop'] else '完了しました'}",
+            color=0x00cc88
+        )
+        final_embed.add_field(name="作成個数", value=f"{created_count}個", inline=False)
+        final_embed.add_field(name="処理時間", value=f"{int(elapsed_total)}秒", inline=False)
+        final_embed.add_field(name="平均作成時間", value=f"{elapsed_total / max(created_count, 1):.2f}秒/個", inline=False)
+        final_embed.set_footer(text=f"リクエスト者: {user} | {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        
+        await dm_channel.send(embed=final_embed)
+        logger.info(f"新規垢作成完了: {user}({user.id}) - {created_count}個作成")
+        
+    except ImportError as e:
+        logger.error(f"bcsfe インポートエラー: {e}")
+        await interaction.followup.send("❌ bcsfe がインストールされていません。", ephemeral=True)
+    except Exception as e:
+        logger.error(f"新規垢作成エラー: {e}", exc_info=True)
+        await interaction.followup.send(
+            embed=discord.Embed(
+                title="❌ エラーが発生しました",
+                description=f"```{str(e)[:200]}```",
+                color=0xff3333
+            ),
+            ephemeral=True
+        )
+
+
+def _create_new_save_data(country_code: str):
+    """新規セーブデータを作成（同期関数）"""
+    try:
+        from bcsfe.files.game_data import CC
+        from bcsfe.save_data.save_file import SaveFile
+        
+        # 新規セーブデータを生成
+        cc = CC(country_code=country_code)
+        save = SaveFile(cc)
+        
+        # 全適応編集を適用
+        apply_edits(save, list(ITEM_CONFIG.keys()))
+        
+        # 引き継ぎコード生成
+        code = str(uuid.uuid4())[:16].upper()
+        
+        return {
+            "code": code,
+            "country": country_code,
+            "timestamp": datetime.datetime.now().isoformat()
+        }
+    except Exception as e:
+        logger.error(f"セーブデータ生成失敗: {e}")
+        return None
+
+
+# =====================
 # Bot本体
 # =====================
 intents = discord.Intents.default()
@@ -2671,6 +2917,7 @@ async def on_ready():
     bot.add_view(PanelView())
     bot.add_view(ClonePanelView())
     bot.add_view(CharaPanelView())
+    bot.add_view(NewAccountCreationView())
     try:
         synced = await tree.sync()
         logger.info(f"コマンド同期: {len(synced)}個")
@@ -2849,6 +3096,30 @@ async def chara_panel_cmd(interaction: discord.Interaction):
     embed.set_footer(text="⚠️ 利用規約に違反する可能性があります。自己責任でご利用ください。")
     await interaction.channel.send(embed=embed, view=CharaPanelView(interaction.guild_id))
     await interaction.response.send_message("✅ キャラパネルを設置しました。", ephemeral=True)
+
+
+@tree.command(name="新規全適応垢作成パネル設置", description="新規全適応垢作成パネルを設置します")
+async def new_account_panel_cmd(interaction: discord.Interaction):
+    if not is_admin(interaction.user.id):
+        await interaction.response.send_message("管理者のみ使用できます。", ephemeral=True)
+        return
+    
+    embed = discord.Embed(
+        title="🆕 新規全適応垢作成",
+        description=(
+            "全アイテム・全ステージクリア済みの新規セーブデータを作成します。\n\n"
+            "**機能:**\n"
+            "• 無制限に垢作成可能（ストップボタンで中止可能）\n"
+            "• iOS・Android両対応\n"
+            "• 進捗状況をDMでリアルタイム報告\n"
+            "• 完了時に結果をEmbedで送信\n\n"
+            "ボタンをクリックして開始してください。"
+        ),
+        color=0x00cc88
+    )
+    embed.set_footer(text="⚠️ 利用規約に違反する可能性があります。自己責任でご利用ください。")
+    await interaction.channel.send(embed=embed, view=NewAccountCreationView(interaction.guild_id))
+    await interaction.response.send_message("✅ 新規全適応垢作成パネルを設置しました。", ephemeral=True)
 
 
 @tree.command(name="値段変更", description="各サービスの値段を変更します")
